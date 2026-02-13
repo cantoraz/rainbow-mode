@@ -1019,15 +1019,20 @@ will be enabled if a major mode has been detected from the
 ;;; Functions
 
 (defun rainbow-colorize-match (color &optional match)
-  "Return a matched string propertized with a face whose
-background is COLOR. The foreground is computed using
-`rainbow-color-luminance', and is either white or black."
-  (let ((match (or match 0)))
-    (put-text-property
-     (match-beginning match) (match-end match)
-     'face `((:foreground ,(if (> 0.5 (rainbow-x-color-luminance color))
-                               "white" "black"))
-             (:background ,color)))))
+  "Overlay the matched string with a face whose background is COLOR.
+The foreground is computed using `rainbow-color-luminance',
+and is either white or black."
+  (let* ((match (or match 0))
+         (begin (match-beginning match))
+         (end (match-end match))
+         (overlay (make-overlay begin end))
+         (props `((face . ((:foreground ,(if (> 0.5 (rainbow-x-color-luminance color))
+                                             "white" "black"))
+                           (:background ,color)))
+                  (rainbow . t))))
+    (remove-overlays begin end 'rainbow t)
+    (dolist (pv props)
+      (overlay-put overlay (car pv) (cdr pv)))))
 
 (defun rainbow-colorize-itself (&optional match)
   "Colorize a match with itself."
@@ -1186,7 +1191,8 @@ Return a value between 0 and 1."
      ,@rainbow-latex-rgb-colors-font-lock-keywords
      ,@rainbow-r-colors-font-lock-keywords
      ,@rainbow-html-colors-font-lock-keywords
-     ,@rainbow-html-rgb-colors-font-lock-keywords)))
+     ,@rainbow-html-rgb-colors-font-lock-keywords))
+  (remove-overlays (point-min) (point-max) 'rainbow t))
 
 (defvar rainbow-keywords-hook nil
   "Hook used to add additional font-lock keywords.
